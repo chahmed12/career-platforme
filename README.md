@@ -1,36 +1,64 @@
-<div align="center">
-
 # AI Career Platform
 
-[![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
-[![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://react.dev)
-[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
-[![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org)
-[![Redis](https://img.shields.io/badge/Redis-DC382D?style=for-the-badge&logo=redis&logoColor=white)](https://redis.io)
-[![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com)
-[![Groq](https://img.shields.io/badge/Groq-F55036?style=for-the-badge&logo=groq&logoColor=white)](https://console.groq.com)
-[![ChromaDB](https://img.shields.io/badge/ChromaDB-6366F1?style=for-the-badge&logo=chromadb&logoColor=white)](https://www.trychroma.com)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com)
-[![ONNX](https://img.shields.io/badge/ONNX-005CED?style=for-the-badge&logo=onnx&logoColor=white)](https://onnx.ai)
-[![spaCy](https://img.shields.io/badge/spaCy-09A3D5?style=for-the-badge&logo=spacy&logoColor=white)](https://spacy.io)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
+[![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
+[![React](https://img.shields.io/badge/React-18-20232A?style=flat-square&logo=react&logoColor=61DAFB)](https://react.dev)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-316192?style=flat-square&logo=postgresql&logoColor=white)](https://postgresql.org)
+[![Redis](https://img.shields.io/badge/Redis-7-DC382D?style=flat-square&logo=redis&logoColor=white)](https://redis.io)
+[![Docker](https://img.shields.io/badge/Docker-24-2496ED?style=flat-square&logo=docker&logoColor=white)](https://docker.com)
 
-**An intelligent career platform powered by Groq LLMs, semantic search, and RAG — containerized with Docker.**
+**GraphRAG + Agentic AI career platform — containerized with Docker.**
 
-</div>
+| 🚀 **Frontend** | ⚙️ **Backend** | 🗄️ **Storage** | 🤖 **AI** |
+|:---:|:---:|:---:|:---:|
+| React 18 · Vite · TailwindCSS | FastAPI · Python 3.11 · SQLAlchemy 2.0 | PostgreSQL 16 + pgvector · Redis 7 | Groq (llama-3.1-8b) · spaCy · ONNX |
 
 ---
 
-## Features
+## Overview
+
+AI Career Platform is a full-stack application that combines **GraphRAG** (graph-augmented retrieval) with **agentic AI** to provide intelligent career assistance. It features a PostgreSQL-native knowledge graph, hybrid search (vector + keyword), and a lightweight agent orchestrator.
 
 | Module | Endpoint | Description |
 |--------|----------|-------------|
-| **Resume Reviewer** | `POST /api/resume/review` | Upload a PDF resume + target role → AI analysis with scores, strengths, weaknesses, gaps, and improvement suggestions |
-| **AI Interviewer** | `POST /api/interviewer/start` | Start a structured interview simulation for any job role |
-| | `POST /api/interviewer/submit` | Submit answers and receive real-time scoring + next questions |
-| | `POST /api/interviewer/finalize` | Generate a final interview report |
-| **Semantic Job Matcher** | `POST /api/job-matcher/match` | Paste resume text → semantic search across 10,000+ remote jobs from Remotive API |
-| **Digital Footprint** | `POST /api/footprint/analyze` | Enter a GitHub username → analyze public repos + pinned items via Groq |
+| **Resume Reviewer** | `POST /api/resume/review` | Upload a PDF → GraphRAG analysis with ATS scoring, skill gap detection via knowledge graph |
+| **AI Interviewer** | `POST /api/interviewer/*` | Multi-turn interview simulation with real-time competency scoring |
+| **Semantic Job Matcher** | `POST /api/job-matcher/match` | Resume-to-job semantic matching across 10,000+ remote positions |
+| **Digital Footprint** | `POST /api/footprint/analyze` | GitHub profile analysis with AI-generated professional summary |
+
+---
+
+## Architecture
+
+```
+┌──────────────┐     ┌──────────────────────────────────────────┐     ┌──────────────┐
+│   Frontend   │────▶│              FastAPI Backend              │────▶│  PostgreSQL  │
+│  localhost   │     │                                          │     │  + pgvector  │
+│    :3001     │     │  ┌─────────┐  ┌──────────┐  ┌────────┐  │     │    :5432     │
+└──────────────┘     │  │  RAG    │──│  Agents  │──│  Graph │  │     └──────────────┘
+                     │  │ Pipeline│  │(analyst, │  │ Service│  │     ┌──────────────┐
+                     │  │chunking,│  │  skill   │  │  CTE,  │  │────▶│    Redis     │
+                     │  │hybrid   │  │   gap)   │  │entity  │  │     │    :6379     │
+                     │  │ search  │  └──────────┘  │ extract│  │     └──────────────┘
+                     │  └─────────┘                 └────────┘  │     ┌──────────────┐
+                     │                                          │────▶│   Groq API   │
+                     └──────────────────────────────────────────┘     │  (external)  │
+                                                                      └──────────────┘
+```
+
+### Pipeline (Resume Review)
+
+```
+PDF Upload → Text Extraction → Section-Aware Chunking
+    → Entity Extraction (spaCy + Groq)
+    → Hybrid Search (vector cosine + TF-IDF RRF)
+    → Knowledge Graph Enrichment (REQUIRED_FOR edges)
+    → Graph Gap Analysis (recursive CTE, 3 hops)
+    → Agent 1: Resume Analyst (ATS rubric)
+    → Agent 2: Skill Gap Analyst (learning path)
+    → Fusion → Persist (review + skills + chunks)
+```
 
 ---
 
@@ -38,51 +66,32 @@
 
 ### Backend
 
-| Layer | Technology | Purpose |
-|-------|-----------|---------|
-| **Framework** | [FastAPI](https://fastapi.tiangolo.com) | Async Python web framework with automatic OpenAPI docs |
-| **LLM Provider** | [Groq](https://console.groq.com) (`llama-3.1-8b-instant`) | Ultra-fast inference for resume review, interview, and footprint analysis |
-| **Vector DB** | [ChromaDB](https://www.trychroma.com) + [ONNX](https://onnx.ai) (`all-MiniLM-L6-v2`) | Embeddings for resume RAG and job matching — no PyTorch needed |
-| **Database** | [PostgreSQL](https://www.postgresql.org) 15 | Persistent storage for reviews, sessions, and job matches |
-| **Cache / Rate Limiter** | [Redis](https://redis.io) 7 | Token bucket rate limiting per user |
-| **NLP** | [spaCy](https://spacy.io) (`en_core_web_lg`) | Text preprocessing and entity extraction |
-| **PDF** | PyMuPDF | Text extraction from PDF resumes |
-| **Async HTTP** | httpx | GitHub API and Remotive API calls |
+| | Technology | Purpose |
+|---|-----------|---------|
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/python/python-original.svg" width="20" height="20"> | **Python 3.11** | Core language |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/fastapi/fastapi-original.svg" width="20" height="20"> | **FastAPI** | Async web framework with auto OpenAPI docs |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/postgresql/postgresql-original.svg" width="20" height="20"> | **PostgreSQL 16 + pgvector** | Database with IVFFlat-indexed embeddings |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/redis/redis-original.svg" width="20" height="20"> | **Redis 7** | LLM/embedding cache + rate limiting (allkeys-lru, 512 MB) |
+| | **Groq** `llama-3.1-8b-instant` | Ultra-fast LLM inference for all AI agents |
+| | **spaCy** `en_core_web_lg` | Entity recognition + keyword extraction |
+| | **ChromaDB DefaultEmbeddingFunction** | ONNX-based embeddings (384d), no PyTorch |
+| | **PostgreSQL relational graph** | Recursive CTEs for skill gap analysis (3 hops) |
+| | **PyMuPDF** | PDF text extraction |
+| | **structlog + OpenTelemetry** | Structured logging and instrumentation |
+| | **Hybrid Search** | Cosine similarity + TF-IDF (RRF, k=60, α=0.7) |
+| | **Custom Agent Orchestrator** | Sequential agents with error isolation |
 
 ### Frontend
 
-| Layer | Technology | Purpose |
-|-------|-----------|---------|
-| **Framework** | [React](https://react.dev) 18 + [TypeScript](https://www.typescriptlang.org) 5 | SPA with type safety |
-| **Build** | [Vite](https://vitejs.dev) 5 | Fast dev server and optimized builds |
-| **Styling** | [Tailwind CSS](https://tailwindcss.com) 3 | Utility-first dark-themed UI |
-| **Charts** | [Recharts](https://recharts.org) | Score visualizations and language distribution |
-| **HTTP** | [Axios](https://axios-http.com) | API client with typed responses |
-| **Icons** | [Lucide React](https://lucide.dev) | Consistent icon set |
-| **File Upload** | [react-dropzone](https://react-dropzone.js.org) | Drag-and-drop PDF/TXT upload |
-
----
-
-## Architecture
-
-```
-┌──────────────┐     ┌──────────────┐     ┌──────────────┐
-│   Frontend   │────▶│   FastAPI    │────▶│  PostgreSQL  │
-│  localhost   │     │  localhost   │     │   :5432      │
-│    :3000     │     │    :8000     │     └──────────────┘
-└──────────────┘     │              │     ┌──────────────┐
-                     │   Backend    │────▶│    Redis     │
-                     │              │     │   :6379      │
-                     │              │     └──────────────┘
-                     │              │     ┌──────────────┐
-                     │              │────▶│   Groq API   │
-                     │              │     │  (external)  │
-                     │              │     └──────────────┘
-                     │              │     ┌──────────────┐
-                     │              │────▶│  ChromaDB    │
-                     │              │     │  (in-memory) │
-                     └──────────────┘     └──────────────┘
-```
+| | Technology | Purpose |
+|---|-----------|---------|
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/react/react-original.svg" width="20" height="20"> | **React 18 + TypeScript 5** | SPA with type safety |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/vitejs/vitejs-original.svg" width="20" height="20"> | **Vite 5** | Fast dev server and optimized builds |
+| <img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/tailwindcss/tailwindcss-original.svg" width="20" height="20"> | **TailwindCSS 3** | Utility-first dark-themed UI |
+| | **Recharts** | Score visualizations and language distribution |
+| | **Axios** | Typed API client |
+| | **Lucide React** | Consistent icon set |
+| | **react-dropzone** | Drag-and-drop PDF upload |
 
 ---
 
@@ -91,56 +100,47 @@
 ### Prerequisites
 
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/)
-- [Docker Compose](https://docs.docker.com/compose/) (included with Docker Desktop)
 - A [Groq API key](https://console.groq.com) (free tier: 30 req/min)
-- A [GitHub personal access token](https://github.com/settings/tokens) (`repo` and `user` scopes)
+- A [GitHub personal access token](https://github.com/settings/tokens)
 
-### 1. Clone
+### 1. Clone & Configure
 
 ```bash
 git clone <repo-url> career-platform
 cd career-platform
-```
-
-### 2. Configure Environment
-
-```bash
 cp .env.example .env
 ```
 
-Edit `.env` with your keys:
+Edit `.env`:
 
 ```env
 DATABASE_URL=postgresql+asyncpg://user:password@postgres:5432/careerdb
 REDIS_URL=redis://redis:6379/0
 GROQ_API_KEY=gsk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 GITHUB_TOKEN=github_pat_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-DEEPGRAM_API_KEY=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-SECRET_KEY=your-secret-key-here
+SECRET_KEY=generate-a-random-secret
 ```
 
-### 3. Launch
+### 2. Launch
 
 ```bash
 docker compose up -d
 ```
 
-This starts 4 services:
 | Service | Port | URL |
 |---------|------|-----|
-| **Frontend** | `3000` | http://localhost:3000 |
-| **Backend** | `8000` | http://localhost:8000/docs |
+| **Frontend** | `3001` | http://localhost:3001 |
+| **Backend API** | `8000` | http://localhost:8000 |
+| **Swagger UI** | `8000` | http://localhost:8000/docs |
 | **PostgreSQL** | `5432` | — |
 | **Redis** | `6379` | — |
 
-### 4. Verify
+### 3. Verify
 
 ```bash
 curl http://localhost:8000/api/health
-# → {"status":"ok"}
+# → {"status": "ok", "version": "2.0.0"}
 ```
-
-Open http://localhost:3000 in your browser.
 
 ---
 
@@ -151,49 +151,59 @@ Open http://localhost:3000 in your browser.
 ```http
 GET /api/health
 ```
-```json
-{"status": "ok"}
-```
 
----
+```json
+{"status": "ok", "version": "2.0.0"}
+```
 
 ### Resume Review
 
-Analyze a PDF resume against a target job role.
+Analyze a PDF resume against a target job role using GraphRAG + agentic AI.
 
 ```http
 POST /api/resume/review
 Content-Type: multipart/form-data
 
 file=@resume.pdf
-job_role=Software Engineer
+job_role=Senior Software Engineer
 ```
 
 ```json
 {
-  "session_id": "uuid",
+  "session_id": "a1b2c3d4-...",
   "overall_score": 78,
   "ats_score": 65,
-  "strengths": ["Strong Python skills", "Docker experience"],
-  "weaknesses": ["No cloud experience mentioned"],
-  "gaps": ["Missing CI/CD knowledge"],
-  "improvement_suggestions": ["Add a projects section", "Quantify achievements"]
+  "strengths": ["Strong Python and FastAPI background"],
+  "weaknesses": ["No cloud architecture experience"],
+  "gaps": ["Missing Kubernetes knowledge"],
+  "improvement_suggestions": ["Add quantifiable achievements"],
+  "skill_analysis": {
+    "gap_analysis": [
+      {
+        "skill": "Kubernetes",
+        "importance": "critical",
+        "current_proficiency": "none",
+        "learning_resources": ["Kubernetes Official Docs", "KodeKloud"],
+        "estimated_time": "6 weeks",
+        "alternative_skills": ["Docker Swarm"]
+      }
+    ],
+    "overall_readiness": "medium",
+    "recommended_focus": "Focus on container orchestration...",
+    "learning_path_summary": "Docker → Kubernetes → Helm"
+  },
+  "processed_in_ms": 4850,
+  "warnings": []
 }
 ```
 
-**How it works:**
-1. PDF text extracted via PyMuPDF
-2. Text split into overlapping chunks (1000 chars, 100 overlap)
-3. Chunks embedded via ChromaDB ONNX (all-MiniLM-L6-v2)
-4. Most relevant chunks retrieved via semantic similarity
-5. Context + job role sent to Groq (`llama-3.1-8b-instant`)
-6. Structured JSON evaluation returned and persisted in PostgreSQL
-
----
+Constraints:
+- File: PDF only, max 10 MB
+- `job_role`: max 255 characters
 
 ### AI Interviewer
 
-Start a structured interview:
+Multi-turn structured interview with real-time scoring.
 
 ```http
 POST /api/interviewer/start
@@ -208,41 +218,44 @@ Content-Type: application/json
 
 ```json
 {
-  "session_id": "uuid",
-  "question_text": "Tell me about your experience with Python.",
-  "audio_url": null
+  "session_id": "a1b2c3d4-...",
+  "question_text": "Tell me about a challenging project you worked on."
 }
 ```
-
-Submit an answer:
 
 ```http
 POST /api/interviewer/submit
 Content-Type: application/json
 
 {
-  "session_id": "uuid",
-  "answer_text": "I have 5 years of Python experience..."
+  "session_id": "a1b2c3d4-...",
+  "answer_text": "I led a microservices migration..."
 }
 ```
 
-Finalize and get report:
-
 ```http
-POST /api/interviewer/finalize?session_id=uuid
+POST /api/interviewer/finalize/a1b2c3d4-...
 ```
 
-**How it works:**
-- Each session maintains a conversation history stored in PostgreSQL
-- Groq generates questions, scores answers in real-time (technical, communication, problem-solving, enthusiasm)
-- Token bucket rate limiter (Redis) allows 5 submits/min per user
-- Final report summarized by Groq from accumulated scores
+```json
+{
+  "overall_score": 77.5,
+  "competency_scores": {
+    "technical": 80,
+    "communication": 75,
+    "problem_solving": 78,
+    "enthusiasm": 77
+  },
+  "narrative": "The candidate demonstrated strong technical depth...",
+  "suggestions": ["Structure answers using the STAR method"]
+}
+```
 
----
+Scores are evaluated on 4 competencies (0–100): `technical`, `communication`, `problem_solving`, `enthusiasm`.
 
 ### Semantic Job Matcher
 
-Match resume text against live remote jobs:
+Match resume text against live remote jobs from Remotive API.
 
 ```http
 POST /api/job-matcher/match
@@ -256,7 +269,7 @@ Content-Type: application/json
 
 ```json
 {
-  "session_id": "uuid",
+  "session_id": "a1b2c3d4-...",
   "matched_jobs": [
     {
       "title": "Senior Python Developer",
@@ -270,18 +283,11 @@ Content-Type: application/json
 }
 ```
 
-**How it works:**
-1. Fetches up to 50 jobs from Remotive API (`GET /remote-jobs?search={skills}&limit=50`)
-2. Embeds both resume and job descriptions via ChromaDB ONNX
-3. Computes cosine similarity using scikit-learn
-4. Returns top 10 jobs ranked by relevance
-5. **No Groq needed** — purely semantic embedding matching
-
----
+No LLM required — purely semantic embedding matching via cosine similarity.
 
 ### Digital Footprint
 
-Analyze a GitHub profile:
+Analyze a GitHub profile via REST + GraphQL APIs.
 
 ```http
 POST /api/footprint/analyze
@@ -294,34 +300,12 @@ Content-Type: application/json
 
 ```json
 {
-  "professional_summary": "GitHub profile analysis for octocat.",
-  "technical_strengths": ["Python", "Docker", "Kubernetes"],
-  "top_languages": ["Python", "Go", "TypeScript"],
-  "profile_improvements": [
-    "Add more pinned repositories",
-    "Write detailed README files"
-  ]
+  "professional_summary": "Full-stack developer with 5+ years...",
+  "technical_strengths": ["Python", "Docker", "System Design"],
+  "top_languages": ["Python", "JavaScript", "TypeScript"],
+  "profile_improvements": ["Pin your best projects", "Add README documentation"]
 }
 ```
-
-**How it works:**
-1. Fetches 20 most recent repos via GitHub REST API
-2. Queries 6 pinned repos via GitHub GraphQL API
-3. Sends profile data + repo context to Groq for analysis
-4. Structured JSON extracted from LLM response (strips ```json``` blocks automatically)
-
----
-
-## Environment Variables
-
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `DATABASE_URL` | Yes | PostgreSQL async connection string |
-| `REDIS_URL` | Yes | Redis connection string |
-| `GROQ_API_KEY` | Yes | Groq API key (starts with `gsk_`) |
-| `GITHUB_TOKEN` | Yes | GitHub PAT with `repo` and `user` scopes |
-| `DEEPGRAM_API_KEY` | No | Deepgram API key (for voice features) |
-| `SECRET_KEY` | No | Application secret key |
 
 ---
 
@@ -329,43 +313,64 @@ Content-Type: application/json
 
 ```
 career-platform/
-├── docker-compose.yml          # 4-service Docker orchestration
+├── docker-compose.yml          # 4-service orchestration (pgvector, Redis, backend, frontend)
 ├── .env                        # Environment variables (gitignored)
-├── .gitignore
 │
 ├── backend/
-│   ├── Dockerfile              # Python 3.11-slim + pip deps
-│   ├── requirements.txt        # Python dependencies
+│   ├── Dockerfile              # Python 3.11-slim with healthcheck
+│   ├── requirements.txt
+│   ├── alembic/                # Database migrations
 │   └── app/
-│       ├── main.py             # FastAPI app + middleware + routers
-│       ├── core/
-│       │   ├── config.py       # Pydantic Settings
-│       │   ├── database.py     # SQLAlchemy async engine
-│       │   └── redis_client.py # Redis async client
-│       ├── middleware/
-│       │   └── rate_limiter.py # Token bucket (Redis-backed)
-│       ├── models/
-│       │   └── db_models.py    # SQLAlchemy ORM models
-│       └── modules/
-│           ├── rag/            # Resume Reviewer (RAG pipeline)
+│       ├── main.py             # FastAPI entry point, lifespan, routers
+│       ├── core/               # Config (pydantic-settings), database, Redis client
+│       ├── agents/             # Agentic AI (resume analyst, skill gap, orchestrator)
+│       ├── graph/              # Knowledge graph (entity extraction, graph service)
+│       ├── rag/                # RAG pipeline (chunking, embeddings, hybrid search, cache)
+│       ├── middleware/         # Token bucket rate limiter (Lua-backed)
+│       ├── models/             # SQLAlchemy ORM (7 tables)
+│       └── modules/            # Feature modules
+│           ├── rag/            # Resume Reviewer router + service
 │           ├── interviewer/    # AI Interviewer
 │           ├── job_matcher/    # Semantic Job Matcher
 │           └── digital_footprint/  # GitHub Profile Analyzer
 │
 └── frontend/
-    ├── Dockerfile              # Node 20 + Vite build
-    ├── package.json
-    ├── vite.config.ts
-    ├── tailwind.config.js
+    ├── Dockerfile              # Multi-stage: Node 20 build → serve static
     └── src/
-        ├── App.tsx             # Tab navigation
-        ├── api/client.ts       # Axios API client + TypeScript types
-        └── pages/
-            ├── ResumeReviewer.tsx
-            ├── Interviewer.tsx
-            ├── JobMatcher.tsx
-            └── DigitalFootprint.tsx
+        ├── App.tsx             # Tab-based navigation
+        ├── api/client.ts       # Axios client
+        └── pages/              # 4 page components
 ```
+
+---
+
+## Key Design Decisions
+
+| Decision | Rationale |
+|----------|-----------|
+| **pgvector over dedicated vector DB** | Zero additional service, unified backups via PostgreSQL. IVFFlat index for performance. |
+| **Relational graph via PostgreSQL CTE** over Neo4j | No extra service dependency. Recursive CTEs support up to 3 hops (configurable via `GRAPH_MAX_HOPS`). |
+| **Custom agent orchestrator** over LangGraph | Avoids heavy dependency (~200 KB), full control over state serialization, direct Pydantic typing. |
+| **ONNX over PyTorch** | `all-MiniLM-L6-v2` via ONNX runtime — 5 min Docker build instead of 30+, zero CUDA dependency. |
+| **Section-aware chunking** over generic text splitting | Respects resume section boundaries (education, experience, skills, etc.) — no cross-section mixing. |
+| **Hybrid search (RRF)** over pure vector | Catches keyword matches TF-IDF would find but vector similarity might miss (e.g., acronyms, exact phrases). |
+| **Sequantial agents** over parallel | Skill gap agent depends on entities extracted by resume analyst — sequential avoids duplicating context. |
+| **ChromaDB DefaultEmbeddingFunction** | Already present via existing dependency, no additional model download, 384d vectors. |
+
+---
+
+## Rate Limiting
+
+Token bucket algorithm backed by Redis (atomic Lua script).
+
+| Route | Capacity | Refill Rate |
+|-------|----------|-------------|
+| Default (all routes) | 10 tokens | 2 tokens/s |
+| `/api/interviewer/submit` | 5 tokens | 0.5 tokens/s |
+| `/api/resume/review` | 3 tokens | 0.2 tokens/s |
+| `/docs`, `/redoc`, `/openapi.json`, `/api/health` | — | Exempt |
+
+When exceeded, returns `429 Too Many Requests` with a `Retry-After` header. Falls back to degraded mode if Redis is unavailable.
 
 ---
 
@@ -374,58 +379,53 @@ career-platform/
 | Command | Description |
 |---------|-------------|
 | `docker compose up -d` | Start all services in background |
-| `docker compose down` | Stop and remove all containers |
-| `docker compose logs -f` | Follow all logs |
-| `docker compose logs backend -f` | Follow backend logs only |
-| `docker compose restart backend` | Restart backend service |
-| `docker compose exec backend python ...` | Run commands inside backend |
-| `docker compose build --no-cache backend` | Rebuild backend from scratch |
+| `docker compose down` | Stop and remove containers |
+| `docker compose logs -f backend` | Follow backend logs |
+| `docker compose restart backend` | Restart backend only |
+| `docker compose exec backend alembic upgrade head` | Run database migrations |
 
 ---
 
-## Rate Limiting
+## Environment Variables
 
-The platform uses a **token bucket algorithm** backed by Redis:
-
-| Route | Capacity | Refill Rate |
-|-------|----------|-------------|
-| Default | 10 tokens | 2 tokens/sec |
-| `/api/interviewer/submit` | 5 tokens | 0.5 tokens/sec |
-| `/api/health` | Unlimited | — |
-
-When exceeded, returns `429 Too Many Requests` with a `Retry-After` header.
-
----
-
-## Key Decisions
-
-- **ONNX > PyTorch**: `all-MiniLM-L6-v2` via ChromaDB ONNX runtime — same quality as sentence-transformers but 5 min Docker build instead of 30+ min, zero CUDA dependency
-- **Remotive API**: 100% free, no API key required, pure remote jobs — replaces paid job board APIs
-- **Asyncio**: All LLM calls wrapped in `asyncio.to_thread` to avoid blocking the event loop
-- **Groq `llama-3.1-8b-instant`**: Fastest available model on Groq (replaces the decommissioned `llama3-8b-8192`)
-- **JSON extraction**: LLM responses often wrap JSON in markdown code blocks — `_extract_json()` strips them automatically before parsing
+| Variable | Required | Default | Description |
+|----------|----------|---------|-------------|
+| `DATABASE_URL` | Yes | `postgresql+asyncpg://user:password@postgres:5432/careerdb` | PostgreSQL with pgvector |
+| `REDIS_URL` | Yes | `redis://redis:6379/0` | Redis connection |
+| `GROQ_API_KEY` | Yes | — | Groq API key (starts with `gsk_`) |
+| `GITHUB_TOKEN` | Yes | — | GitHub PAT (`repo` + `user` scopes) |
+| `SECRET_KEY` | No | `dev-key-change-in-production` | Application secret |
+| `EMBEDDING_MODEL` | No | `all-MiniLM-L6-v2` | ONNX embedding model |
+| `LLM_MODEL` | No | `llama-3.1-8b-instant` | Groq model name |
+| `CHUNK_SIZE` | No | `800` | Resume chunk character size |
+| `LLM_TIMEOUT` | No | `60` | LLM call timeout in seconds |
+| `CORS_ORIGINS` | No | `http://localhost:3001` | Allowed CORS origins (comma-separated) |
+| `CACHE_TTL_SECONDS` | No | `3600` | LLM/embedding cache TTL |
 
 ---
 
 ## Troubleshooting
 
 **Backend won't start**
-- Ensure `.env` has valid `GROQ_API_KEY` (starts with `gsk_`)
-- Check `docker compose logs backend` for errors
-- Run `docker compose down && docker compose up -d` for a full restart
+- Ensure `.env` has a valid `GROQ_API_KEY`
+- Check `docker compose logs backend` for details
+- Run `docker compose down && docker compose up -d` for a clean restart
 
 **Frontend shows blank page**
-- Check the browser console (F12) for CORS errors
-- Ensure frontend's `VITE_API_URL` matches the backend port
-- Run `docker compose restart frontend`
+- Check browser console (F12) for CORS or API errors
+- Ensure `VITE_API_URL` in frontend environment matches backend port
 
-**Footprint returns empty strengths/languages**
-- The Groq response may be wrapped in ```json blocks (our `_extract_json` handles this)
-- Verify `GITHUB_TOKEN` is valid and has `repo` and `user` scopes
+**Resume review returns `skill_analysis: null`**
+- Knowledge graph may not have data for the given job role yet
+- The graph is populated incrementally as resumes are reviewed
+
+**Footprint returns empty data**
+- Verify `GITHUB_TOKEN` is valid with `repo` and `user` scopes
+- Groq response may include markdown-wrapped JSON (automatically handled)
 
 **Job Matcher returns no results**
 - Remotive API may be temporarily unavailable
-- Check that resume text is not empty
+- Verify resume text is not empty
 
 ---
 

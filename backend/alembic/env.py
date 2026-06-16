@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from alembic import context
 
 from app.core.database import Base
-from app.models.db_models import ResumeReview, InterviewSession, JobMatchResult
+from app.models.db_models import ResumeReview, InterviewSession, JobMatchResult, SkillNode, SkillEdge, ResumeChunk
 
 config = context.config
 if config.config_file_name is not None:

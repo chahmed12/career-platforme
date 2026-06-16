@@ -1,30 +1,26 @@
 import { useState } from 'react'
-import { Github, BarChart3, Lightbulb, Star, Code, ExternalLink } from 'lucide-react'
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
+import { Github, Lightbulb, Star, Code } from 'lucide-react'
 import { analyzeFootprint, FootprintResponse } from '../api/client'
 
 export default function DigitalFootprint() {
   const [username, setUsername] = useState('')
   const [result, setResult] = useState<FootprintResponse | null>(null)
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
 
   const handleAnalyze = async () => {
     if (!username.trim()) return
+    setError('')
     setLoading(true)
     try {
       const data = await analyzeFootprint(username)
       setResult(data)
     } catch (e) {
-      console.error(e)
+      setError('Failed to analyze profile. Check the username and try again.')
     } finally {
       setLoading(false)
     }
   }
-
-  const langData = (result?.top_languages || []).map((lang, i) => ({
-    name: lang,
-    value: Math.max(100 - i * 15, 10),
-  }))
 
   return (
     <div className="max-w-5xl mx-auto">
@@ -53,23 +49,21 @@ export default function DigitalFootprint() {
             </button>
           </div>
 
-          <div className="bg-gray-900 rounded-lg p-4">
-            <h3 className="text-sm font-medium text-gray-400 mb-3 flex items-center gap-2">
-              <BarChart3 size={16} />
-              Top Languages
-            </h3>
-            <ResponsiveContainer width="100%" height={200}>
-              <BarChart data={langData} layout="vertical">
-                <XAxis type="number" hide />
-                <YAxis type="category" dataKey="name" tick={{ fill: '#9ca3af', fontSize: 12 }} width={100} />
-                <Tooltip
-                  contentStyle={{ backgroundColor: '#1f2937', border: 'none', borderRadius: '8px' }}
-                  labelStyle={{ color: '#e5e7eb' }}
-                />
-                <Bar dataKey="value" fill="#6366f1" radius={[0, 4, 4, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          {result && result.top_languages.length > 0 && (
+            <div className="bg-gray-900 rounded-lg p-4">
+              <h3 className="text-sm font-medium text-gray-400 mb-3 flex items-center gap-2">
+                <Code size={16} />
+                Top Languages
+              </h3>
+              <div className="flex flex-wrap gap-2">
+                {result.top_languages.map((lang, i) => (
+                  <span key={i} className="bg-gray-800 text-gray-300 px-3 py-1 rounded text-sm">
+                    {lang}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="space-y-4">
@@ -114,7 +108,9 @@ export default function DigitalFootprint() {
             </>
           )}
 
-          {!result && !loading && (
+          {error && <p className="text-red-400 text-sm">{error}</p>}
+
+          {!result && !loading && !error && (
             <div className="flex items-center justify-center h-48 text-gray-500">
               Enter a GitHub username to analyze
             </div>

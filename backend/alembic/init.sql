@@ -1,0 +1,2 @@
+-- Extensions are created by Alembic migration 001_initial_schema.py
+-- This file is intentionally left minimal.

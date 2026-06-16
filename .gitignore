@@ -23,3 +23,8 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Backup
+*_backup.py
+*_backup/
+*.bak

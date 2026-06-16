@@ -19,6 +19,7 @@ export default function Interviewer() {
   const [isFinal, setIsFinal] = useState(false)
   const [report, setReport] = useState<InterviewFinalizeResponse | null>(null)
   const [scores, setScores] = useState<Record<string, number>>({})
+  const [error, setError] = useState('')
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -33,7 +34,7 @@ export default function Interviewer() {
       setSessionId(data.session_id)
       setMessages([{ role: 'assistant', content: data.question_text }])
     } catch (e) {
-      console.error(e)
+      setError('Failed to start interview. Please check your connection and try again.')
     } finally {
       setIsLoading(false)
     }
@@ -58,7 +59,7 @@ export default function Interviewer() {
         setMessages((prev) => [...prev, { role: 'assistant', content: data.next_question }])
       }
     } catch (e) {
-      console.error(e)
+      setError('Failed to submit answer. Please try again.')
     } finally {
       setIsLoading(false)
     }
@@ -96,6 +97,7 @@ export default function Interviewer() {
           >
             {isLoading ? 'Starting...' : 'Start Interview'}
           </button>
+          {error && <p className="text-red-400 text-sm mt-2">{error}</p>}
         </div>
       </div>
     )

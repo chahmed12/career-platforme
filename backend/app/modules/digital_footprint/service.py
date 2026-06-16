@@ -6,7 +6,7 @@ import httpx
 from langchain_groq import ChatGroq
 from langchain_core.messages import HumanMessage
 
-from app.core.config import settings
+from app.core.config import get_settings
 
 GITHUB_REST = "https://api.github.com"
 GITHUB_GRAPHQL = "https://api.github.com/graphql"
@@ -19,9 +19,11 @@ def _extract_json(text: str) -> str:
 
 class DigitalFootprintService:
     def __init__(self):
+        settings = get_settings()
         self.llm = ChatGroq(model="llama-3.1-8b-instant", groq_api_key=settings.GROQ_API_KEY)
 
     async def get_github_profile(self, username: str) -> dict:
+        settings = get_settings()
         headers = {"Authorization": f"token {settings.GITHUB_TOKEN}"}
 
         async with httpx.AsyncClient() as client:
@@ -72,7 +74,10 @@ class DigitalFootprintService:
 
 GitHub Data: {json.dumps(profile_data, indent=2)[:3000]}"""
 
-        response = await asyncio.to_thread(self.llm.invoke, [HumanMessage(content=prompt)])
+        response = await asyncio.wait_for(
+            asyncio.to_thread(self.llm.invoke, [HumanMessage(content=prompt)]),
+            timeout=get_settings().LLM_TIMEOUT,
+        )
         try:
             result = json.loads(_extract_json(response.content))
         except json.JSONDecodeError:
@@ -82,5 +87,14 @@ GitHub Data: {json.dumps(profile_data, indent=2)[:3000]}"""
                 "top_languages": [],
                 "profile_improvements": [],
             }
+
+        # Normalize list fields in case LLM returns objects instead of strings
+        for field in ["top_languages", "technical_strengths"]:
+            items = result.get(field, [])
+            if isinstance(items, list):
+                result[field] = [
+                    item["name"] if isinstance(item, dict) else str(item)
+                    for item in items
+                ]
 
         return result

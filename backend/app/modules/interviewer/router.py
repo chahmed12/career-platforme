@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Path
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
@@ -36,9 +36,9 @@ async def submit_answer(
         raise HTTPException(status_code=404, detail=str(e))
 
 
-@router.post("/finalize", response_model=InterviewFinalizeResponse)
+@router.post("/finalize/{session_id}", response_model=InterviewFinalizeResponse)
 async def finalize_interview(
-    session_id: str,
+    session_id: str = Path(...),
     db: AsyncSession = Depends(get_session),
 ):
     try:

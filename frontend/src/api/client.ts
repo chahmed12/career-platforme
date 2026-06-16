@@ -35,9 +35,18 @@ export interface InterviewFinalizeResponse {
   suggestions: string[]
 }
 
+export interface Job {
+  title: string
+  company_name: string
+  description: string
+  url: string
+  candidate_required_location: string
+  similarity_score: number
+}
+
 export interface JobMatcherResponse {
   session_id: string
-  matched_jobs: any[]
+  matched_jobs: Job[]
 }
 
 export interface FootprintResponse {
@@ -73,9 +82,7 @@ export const submitAnswer = async (sessionId: string, answerText: string) => {
 }
 
 export const finalizeInterview = async (sessionId: string) => {
-  const { data } = await api.post<InterviewFinalizeResponse>('/api/interviewer/finalize', null, {
-    params: { session_id: sessionId },
-  })
+  const { data } = await api.post<InterviewFinalizeResponse>(`/api/interviewer/finalize/${sessionId}`)
   return data
 }
 

@@ -1,21 +1,23 @@
 import { useState } from 'react'
 import { Search, MapPin, ExternalLink } from 'lucide-react'
-import { matchJobs } from '../api/client'
+import { matchJobs, Job } from '../api/client'
 
 export default function JobMatcher() {
   const [resumeText, setResumeText] = useState('')
   const [location, setLocation] = useState('')
-  const [jobs, setJobs] = useState<any[]>([])
+  const [jobs, setJobs] = useState<Job[]>([])
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
 
   const handleMatch = async () => {
     if (!resumeText.trim()) return
+    setError('')
     setLoading(true)
     try {
       const data = await matchJobs(resumeText, location)
       setJobs(data.matched_jobs)
     } catch (e) {
-      console.error(e)
+      setError('Failed to search jobs. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -60,6 +62,7 @@ export default function JobMatcher() {
               {loading ? 'Searching...' : 'Match Jobs'}
             </button>
           </div>
+          {error && <p className="text-red-400 text-sm">{error}</p>}
         </div>
 
         <div className="space-y-3">

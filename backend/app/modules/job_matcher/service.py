@@ -2,16 +2,14 @@ import uuid
 from typing import List
 
 import httpx
-import spacy
 import numpy as np
 from chromadb.utils.embedding_functions import DefaultEmbeddingFunction
 from sklearn.metrics.pairwise import cosine_similarity
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import settings
+from app.core.nlp import get_nlp
 from app.models.db_models import JobMatchResult
 
-nlp = spacy.load("en_core_web_lg")
 ef = DefaultEmbeddingFunction()
 
 TECH_KEYWORDS = [
@@ -24,7 +22,7 @@ TECH_KEYWORDS = [
 
 
 def extract_skills(resume_text: str) -> List[str]:
-    doc = nlp(resume_text)
+    doc = get_nlp()(resume_text)
     entities = []
 
     for ent in doc.ents:
